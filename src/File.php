@@ -10,23 +10,25 @@
  *
  * PHP version 8.5
  *
- * @author Philip Michael Raab<philip@cathedral.co.za>
- * @package inanepain\file
+ * @author   Philip Michael Raab<philip@cathedral.co.za>
+ * @package  inanepain\file
  * @category file
  *
- * @license UNLICENSE
- * @license https://unlicense.org/UNLICENSE UNLICENSE
+ * @license  UNLICENSE
+ * @license  https://unlicense.org/UNLICENSE UNLICENSE
  *
  * _version_ $version
  */
 
-declare(strict_types=1);
+declare(strict_types = 1);
 
 namespace Inane\File;
 
 use Inane\Stdlib\{
     Options,
     String\Capitalisation};
+use InvalidArgumentException;
+use RuntimeException;
 use SplFileInfo;
 
 use function array_map;
@@ -48,7 +50,6 @@ use function is_string;
 use function ltrim;
 use function md5_file;
 use function mkdir;
-use function pow;
 use function rename;
 use function rtrim;
 use function sprintf;
@@ -93,11 +94,11 @@ class File extends SplFileInfo implements FSOInterface {
      * @return void
      */
     public function __construct(?string $file_name = null) {
-        if (is_null($file_name)) $file_name = getcwd();
+        if (!$file_name) $file_name = getcwd();
 
         $this->contentCache = new Options([
             'string' => null,
-            'array' => null,
+            'array'  => null,
         ]);
 
         // parent::__construct($file_name);
@@ -108,9 +109,10 @@ class File extends SplFileInfo implements FSOInterface {
     /**
      * Get the file extension
      *
-     * @param Capitalisation    $case Optional: Capitalisation only UPPERCASE and lowercase have any effect
-     * {@inheritDoc}
      * @see \SplFileInfo::getExtension()
+     *
+     * @param Capitalisation $case Optional: Capitalisation only UPPERCASE and lowercase have any effect
+     *                             {@inheritDoc}
      */
     public function getExtension(?Capitalisation $case = null): string {
         $ext = parent::getExtension();
@@ -126,9 +128,10 @@ class File extends SplFileInfo implements FSOInterface {
      * Return human readable size (Kb, Mb, ...)
      *
      * @param int $decimals
-     * @return string|null
+     *
+     * @return null|string
      */
-    public function getHumanSize($decimals = 2): ?string {
+    public function getHumanSize(int $decimals = 2): ?string {
         return $this->humanSize(parent::getSize(), $decimals);
     }
 
@@ -137,17 +140,21 @@ class File extends SplFileInfo implements FSOInterface {
      *
      * @since 0.15.0
      *
-     * @return int|null line count or `null` if invalid file
+     * @return null|int line count or `null` if invalid file
      */
     public function getLineCount(): ?int {
         if ($this->isValid())
-            return count($this->readAsArray(options: ['ignoreNewLines' => true, 'skipEmptyLines' => true]));
+            return count($this->readAsArray(options: [
+                'ignoreNewLines' => true,
+                'skipEmptyLines' => true,
+            ]));
 
         return null;
     }
 
     /**
      * Return md5 hash
+     *
      * @return string|bool
      */
     public function getMd5(): string|bool {
@@ -157,12 +164,13 @@ class File extends SplFileInfo implements FSOInterface {
     /**
      * Return the mime type
      *
-     * @param string|null $default if not matched
+     * @param null|string $default if not matched
      *
      * @return null|string
      */
     public function getMimetype(?string $default = null): ?string {
         $mimes = unserialize(file_get_contents(__DIR__ . '/../mimeic.blast'));
+
         return $mimes['mimes'][$this->getExtension(Capitalisation::lowercase)] ?? $default;
     }
 
@@ -180,12 +188,23 @@ class File extends SplFileInfo implements FSOInterface {
      *
      * @param int $size
      * @param int $decimals
+     *
      * @return string
      */
     protected function humanSize(int $size, int $decimals = 2): string {
-        $sizes = ['B', 'kB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+        $sizes = [
+            'B',
+            'kB',
+            'MB',
+            'GB',
+            'TB',
+            'PB',
+            'EB',
+            'ZB',
+            'YB',
+        ];
         $factor = floor((strlen((string)$size) - 1) / 3);
-        $formattedSize = sprintf("%.{$decimals}f", $size / pow(1024, $factor));
+        $formattedSize = sprintf("%.{$decimals}f", $size / (1024 ** $factor));
 
         return rtrim($formattedSize, '0.') . ' ' . @$sizes[$factor];
     }
@@ -198,23 +217,23 @@ class File extends SplFileInfo implements FSOInterface {
      *
      * Flags:
      * GLOB_MARK     - Adds a slash (a backslash on Windows) to each directory returned
-     * GLOB_NOSORT   - Return files as they appear in the directory (no sorting). When this flag is not used, the pathnames are sorted alphabetically
+     * GLOB_NOSORT   - Return files as they appear in the directory (no sorting). When this flag is not used, the path names are sorted alphabetically
      * GLOB_NOCHECK  - Return the search pattern if no files matching it were found
      * GLOB_NOESCAPE - Backslashes do not quote metacharacters
      * GLOB_BRACE    - Expands {a,b,c} to match 'a', 'b', or 'c'
-     * GLOB_ONLYDIR  - Return only directory entries which match the pattern
-     * GLOB_ERR      - Stop on read errors (like unreadable directories), by default errors are ignored.
+     * GLOB_ONLYDIR  - Return only directory entries that match the pattern
+     * GLOB_ERR      - Stop on read errors (like unreadable directories), by default, errors are ignored.
      *
      * @since 0.2.5 returns array of `File` and `Path` objects.
      *
      * @param string $filter
-     * @param int $flags glob flags
+     * @param int    $flags glob flags
      *
-     * @return \Inane\File\File[]|\Inane\File\Path[]|null
+     * @return null|File[]|Path[]
      */
     public function getFiles(string $filter = '*', int $flags = 0): ?array {
         if ($found = glob($this->getDir() . DIRECTORY_SEPARATOR . $filter, $flags))
-            return array_map(fn ($f): File => is_dir($f) ? new Path($f) : new File($f), $found);
+            return array_map(fn($f): File => is_dir($f) ? new Path($f) : new File($f), $found);
 
         return null;
     }
@@ -226,19 +245,19 @@ class File extends SplFileInfo implements FSOInterface {
      *
      * @param string $filter A pattern to filter the directories. Defaults to '*'.
      *
-     * @return \Inane\File\Path[]|null An array of directories matching the specified filter.
+     * @return null|Path[] An array of directories matching the specified filter.
      */
     public function getDirectories(string $filter = '*'): ?array {
         return $this->getFiles($filter, GLOB_ONLYDIR | GLOB_BRACE);
     }
 
     /**
-     * Get child/sibling file matching $file name
+     * Get a child / sibling file matching $file name
      *
      * @param string $filePattern file name or pattern relative to parent (pattern only effective if $onlyIfValid == false)
-     * @param bool $onlyIfValid only return file if it exists else null
+     * @param bool   $onlyIfValid only return file if it exists else null
      *
-     * @return null|\Inane\File\File file or if it must be a valid file and is not null
+     * @return null|File file or if it must be a valid file and is not null
      */
     public function getFile(string $filePattern, bool $onlyIfValid = false): ?File {
         if ($onlyIfValid) {
@@ -260,15 +279,21 @@ class File extends SplFileInfo implements FSOInterface {
     public function getBase64Image(): ?string {
         $ext = $this->getExtension(Capitalisation::lowercase);
         $base64 = null;
-        if ($this->isValid() && in_array($ext, ['png', 'jpg', 'gif', 'bmp'])) {
+        if ($this->isValid() && in_array($ext, [
+                'png',
+                'jpg',
+                'gif',
+                'bmp',
+            ])) {
             $data = file_get_contents($this->getPathname());
             $base64 = 'data:image/' . $ext . ';base64,' . base64_encode($data);
         }
+
         return $base64;
     }
 
     /**
-     * gets contents of file
+     * gets contents of a file
      *
      * @since 0.9.0
      *
@@ -284,27 +309,30 @@ class File extends SplFileInfo implements FSOInterface {
     }
 
     /**
-     * Reads entire file into an array
+     * Reads the entire file into an array
      *
-     * You can supply an options array to adjust the following options:
-     *  * ignoreNewLines [bool=false] - Omit newline at the end of each array element
+     * You can supply an option array to adjust the following options:
+     *  * ignoreNewLines [bool=false] - Omit a newline at the end of each array element
      *  * skipEmptyLines [bool=false] - Skip empty lines
      *
      * Note: Each line in the resulting array will include the line ending, unless $options['ignoreNewLines'] is `true`.
      *
      * @since 0.14.0
      *
-     * @param bool $fresh read from file even if a cached version in memory
+     * @param bool  $fresh   read from file even if a cached version in memory
      * @param array $options [ 'ignoreNewLines' => false, 'skipEmptyLines' => false ]
      *
      * @return null|array|\Inane\Stdlib\Options Returns the file in an array. Each element of the array corresponds to a line in the file, with the newline still attached. Upon failure, readAsArray() returns `null`.
      */
     public function readAsArray(bool $fresh = false, array $options = []): null|array|Options {
-        $options = new Options($options + [ 'ignoreNewLines' => false, 'skipEmptyLines' => false ]);
+        $opts = new Options($options + [
+                'ignoreNewLines' => false,
+                'skipEmptyLines' => false,
+            ]);
 
         $flags = 0;
-        if ($options->ignoreNewLines) $flags |= FILE_IGNORE_NEW_LINES;
-        if ($options->skipEmptyLines) $flags |= FILE_SKIP_EMPTY_LINES;
+        if ($opts->ignoreNewLines) $flags |= FILE_IGNORE_NEW_LINES;
+        if ($opts->skipEmptyLines) $flags |= FILE_SKIP_EMPTY_LINES;
 
         if (is_null($this->contentCache->array) || $fresh)
             $this->contentCache->array = ($this->isFile() && $this->isReadable()) ? file($this->getPathname(), $flags) : null;
@@ -318,10 +346,10 @@ class File extends SplFileInfo implements FSOInterface {
      * @since 0.9.0
      * @since 0.16.0 option to skip caching contents
      *
-     * @param mixed $contents The data to write to the file. Can be a string, array, or other writable data type.
-     * @param bool $append Whether to append the contents to the file. If false, the file will be overwritten. Default is false.
-     * @param bool $createPath Whether to create the directory path if it does not exist. Default is true.
-     * @param bool $cacheContents Whether to cache the contents after writing. Default is true.
+     * @param mixed $contents      The data to write to the file. Can be a string, array, or other writable data type.
+     * @param bool  $append        Whether to append the contents to the file. If false, the file will be overwritten. Default is false.
+     * @param bool  $createPath    Whether to create the directory path if it does not exist. Default is true.
+     * @param bool  $cacheContents Whether to cache the contents after writing. Default is true.
      *
      * @return bool|int Returns the number of bytes written on success, or false on failure.
      */
@@ -329,7 +357,9 @@ class File extends SplFileInfo implements FSOInterface {
         $flag = $append ? FILE_APPEND | LOCK_EX : 0;
 
         if (!$this->isValid())
-            $this->getParent()->makePath(recursive: $createPath);
+            $this->getParent()
+                ->makePath(recursive: $createPath)
+            ;
         elseif (!$this->isWritable())
             return false;
 
@@ -342,6 +372,7 @@ class File extends SplFileInfo implements FSOInterface {
 
                 $this->contentCache->array = null;
             }
+
             return $success;
         }
 
@@ -372,7 +403,7 @@ class File extends SplFileInfo implements FSOInterface {
     }
 
     /**
-     * append $contents to the end of file
+     * append $contents to the end of the file
      *
      * A convenience method for appending text to a file.
      *
@@ -387,7 +418,7 @@ class File extends SplFileInfo implements FSOInterface {
     }
 
     /**
-     * prepend $contents to beginning of file
+     * prepend $contents to the beginning of the file
      *
      * @since 0.10.0
      *
@@ -397,6 +428,7 @@ class File extends SplFileInfo implements FSOInterface {
      */
     public function prepend(mixed $contents): bool|int {
         $contents .= $this->read();
+
         return $this->write($contents);
     }
 
@@ -415,7 +447,8 @@ class File extends SplFileInfo implements FSOInterface {
         if ($dest->isDir()) {
             $dest = $dest->getFile($this->getFilename());
         }
-        if ($this->isValid() && $dest->getParent()->isWritable()) {   // * True if a file exists | Tells whether the filename is writable
+        if ($this->isValid() && $dest->getParent()
+                ->isWritable()) {   // * True if a file exists | Tells whether the filename is writable
             if (copy($this->getPathname(), $dest->getPathname())) {   // Copies file
                 return $dest;
             }
@@ -425,15 +458,21 @@ class File extends SplFileInfo implements FSOInterface {
     }
 
     /**
-     * Moves a file
+     * Moves the current file or directory to a new destination.
      *
      * @since 0.10.0
      *
-     * @return bool success
+     * @param self|string $dest The destination path or another instance of the class representing the destination.
+     *
+     * @return bool — true on success, false on failure.
+     *
+     * @throws RuntimeException If the current path is invalid or not writable.
+     * @throws InvalidArgumentException If the destination path is invalid.
      */
-    public function move(File|string $dest): bool {
+    public function move(self|string $dest): bool {
         if ($this->isValid() && $this->isWritable()) {
             $target = is_string($dest) ? $dest : $dest->getPathname();
+
             return rename($this->getPathname(), $target);
         }
 
@@ -464,7 +503,10 @@ class File extends SplFileInfo implements FSOInterface {
      * @return string
      */
     public static function parsePath(?string $path = null): string {
-        $path = str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $path ?? getcwd());
+        $path = str_replace([
+            '/',
+            '\\',
+        ], DIRECTORY_SEPARATOR, $path ?? getcwd());
 
         return rtrim($path, DIRECTORY_SEPARATOR);
     }
@@ -475,7 +517,7 @@ class File extends SplFileInfo implements FSOInterface {
      * @since 0.12.0
      *
      * @param string $parent base path
-     * @param string $child path to append
+     * @param string $child  path to append
      *
      * @return string combined path
      */
@@ -484,7 +526,7 @@ class File extends SplFileInfo implements FSOInterface {
     }
 
     /**
-     * Tests if item is a directory
+     * Tests if the item is a directory
      *
      * {@inheritDoc}
      * @see \SplFileInfo::isDir()
@@ -493,7 +535,7 @@ class File extends SplFileInfo implements FSOInterface {
      */
     public function isDir(): bool {
         if (static::class == Path::class) return true;
-        else if ($this->isValid())
+        elseif ($this->isValid())
             return parent::isDir();
         else
             return $this->getExtension() == '' ? true : false;
@@ -508,7 +550,7 @@ class File extends SplFileInfo implements FSOInterface {
      *
      * @since 0.8.0
      *
-     * @return string|null
+     * @return null|string
      */
     public function getDir(): ?string {
         return $this->isDir() ? $this->getPathname() : $this->getPath();
@@ -532,33 +574,31 @@ class File extends SplFileInfo implements FSOInterface {
      *
      * @since 0.11.0
      *
-     * @return \Inane\File\Path
+     * @return Path
      */
     public function getParent(): Path {
         return new Path($this->getPath());
     }
 
     /**
-     * Create missing elements of path.
+     * Create missing elements of the path.
      *
-     * All missing segments except last are treated as directories.
+     * All missing segments except the last are treated as directories.
      * The last segment is treated as a dir if no extension is set.
      *
      * @since 0.12.0
      *
-     * @param bool $recursive create all path segments recursively
-     * @param int $permissions filesystem permissions to apply to created path
+     * @param bool $recursive   create all path segments recursively
+     * @param int  $permissions filesystem permissions to apply to created path
      *
-     * @return null|\Inane\File\File|\Inane\File\Path If this is a dir returns itself, if this is a file returns a new File pointing to final dir created, returns null on failure
+     * @return null|Path If this is a dir returns itself, if this is a file returns a new Path pointing to final dir created, returns null on failure
      */
-    public function makePath(bool $recursive = true, int $permissions = 0777): ?static {
+    public function makePath(bool $recursive = true, int $permissions = 0777): ?Path {
         $directory = $this->isDir() ? $this->getPathname() : $this->getPath();
         $path = $this->isDir() ? $this : $this->getParent();
-        if (!$path->isValid()) if (mkdir(
-            $path->getPathname(),
-            $permissions,
-            $recursive,
-        )) return $this->isDir() ? $this : new static($directory);
+        if (!$path->isValid()) if (mkdir($directory,
+                $permissions,
+                $recursive) && is_dir($directory)) return $this instanceof Path ? $this : new Path($directory);
 
         return null;
     }
