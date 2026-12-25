@@ -9,3 +9,6 @@
 * new: `File::copy` copies a file to specified destination.
 * todo: Add an option for `Path` trailing DIRECTORY_SEPARATOR: Yes, No, Off(off - leave as is)
 * new: Created PHPUnit tests.
+* update: `File::makePath` return type changed from `?static` to `?Path`.
+* update: `File::getHumanSize` parameter `$decimals` is now typed `int`.
+* update: Requires PHP 8.6, `inanepain/stdlib` >= 0.7.1 and `inanepain/datetime` >= 0.4.0.

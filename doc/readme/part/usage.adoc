@@ -19,3 +19,28 @@ echo $file->read(); // Hello World - Appended text
 echo $file->getMimetype(); // text/plain
 echo $file->getHumanSize(); // 27 B
 ----
+
+== Paths, Copying and Moving
+
+`Path` represents a directory. `copy()` returns the new `File` or `false`, `move()` returns a boolean.
+
+[source,php]
+----
+use Inane\File\File;
+use Inane\File\Path;
+
+$path = new Path('data');
+$path->makePath();
+
+$file = new File('notes.txt');
+$file->write('first line');
+
+$copy = $file->copy('data'); // data/notes.txt
+$copy->move('data/archive.txt');
+
+foreach ($path->getFiles('*.txt') ?? [] as $item) {
+    echo $item->getFilename(), PHP_EOL; // archive.txt
+}
+----
+
+Other helpers include `prepend()`, `readAsArray()`, `getLineCount()`, `getMd5()`, `getBase64Image()`, `getFile()`, `getDirectories()`, `getChildPath()`, `getParent()`, `remove()`, `clearCache()`, `File::parsePath()` and `File::combinePaths()`.
