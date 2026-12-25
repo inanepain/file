@@ -156,14 +156,15 @@ class Mimer {
         $mimetype = [];
         $extension = [];
 
-        foreach ($raw as $line) {
-            $mime = static::parseMimeEntry($line);
+        // Nothing is returned when the download fails.
+        foreach ($raw ?? [] as $line) {
+            if (trim($line) === '') continue;
 
-            $mime['data'] = $mimetype;
-            $mimetype = static::updateMimeTypes(...$mime);
+            ['type' => $type, 'exts' => $exts] = static::parseMimeEntry($line);
+            if ($exts === []) continue;
 
-            $mime['data'] = $extension;
-            $extension = static::updateExtensions(...$mime);
+            static::updateMimeTypes($type, $exts, $mimetype);
+            static::updateExtensions($type, $exts, $extension);
         }
 
         if (count($mimetype) > 0 && count($extension) > 0) static::$data = [

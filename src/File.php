@@ -52,6 +52,7 @@ use function mkdir;
 use function rename;
 use function rtrim;
 use function sprintf;
+use function str_contains;
 use function str_replace;
 use function strlen;
 use function strtolower;
@@ -205,7 +206,10 @@ class File extends SplFileInfo implements FSOInterface {
         $factor = floor((strlen((string)$size) - 1) / 3);
         $formattedSize = sprintf("%.{$decimals}f", $size / (1024 ** $factor));
 
-        return rtrim($formattedSize, '0.') . ' ' . @$sizes[$factor];
+        // Trailing zeros are only insignificant after a decimal point.
+        if (str_contains($formattedSize, '.')) $formattedSize = rtrim(rtrim($formattedSize, '0'), '.');
+
+        return $formattedSize . ' ' . @$sizes[$factor];
     }
 
     /**
@@ -486,7 +490,7 @@ class File extends SplFileInfo implements FSOInterface {
      * @return bool
      */
     public function remove(): bool {
-        if ($this->isValid() && $this->isWritable()) unlink($this->getPathname());
+        if ($this->isValid() && $this->isWritable()) return unlink($this->getPathname());
 
         return false;
     }

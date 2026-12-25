@@ -4,6 +4,9 @@
 :revremark: -dev
 :copyright: Unlicense
 
+* fix: `File::remove` returns `true` when the file is removed.
+* fix: `File::getHumanSize` no longer strips zeros from whole numbers.
+* fix: `Mimer::updateMimeTypeCache` builds the MIME type lists.
 * update: `isDir` fixed some phpDoc wording
 * update: `getDirectories` added `GLOB_BRACE`
 * new: `File::copy` copies a file to specified destination.
