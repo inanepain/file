@@ -38,6 +38,7 @@ Version: $Id$ ($Date$)
 * update: `File::makePath` return type changed from `?static` to `?Path`.
 * update: `File::getHumanSize` parameter `$decimals` is now typed `int`.
 * update: Requires PHP 8.6, `inanepain/stdlib` >= 0.7.1 and `inanepain/datetime` >= 0.4.0.
+* update: package icon.
 
 :leveloffset!:
 :leveloffset: +2
